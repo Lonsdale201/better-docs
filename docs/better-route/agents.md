@@ -3,14 +3,14 @@ title: AI Agent Guidance
 sidebar_position: 99
 ---
 
-This guidance targets Better Route 2.0, PHP 8.3+. Read [migration guidance](getting-started/migration)
-before changing an existing integration and [release notes](release-notes/v2.0.0) for the scope.
+This guidance targets Better Route 2.1, PHP 8.3+. Read [migration guidance](getting-started/migration)
+before changing an existing integration and [release notes](release-notes/v2.1.0) for the scope.
 
 ## Resolve the actual version first
 
 ```bash
 composer show better-route/better-route
-composer require better-route/better-route:^2.0
+composer require better-route/better-route:^2.1
 composer check-platform-reqs --no-dev
 ```
 
@@ -21,7 +21,7 @@ PHP 8.1/8.2 consumers can use the 1.1.3 security patch without the 2.0 runtime c
 ## Skill discovery and freshness
 
 Use the portable, public [Better Route skill collection](https://github.com/Lonsdale201/wp-agent-skills/tree/main/better-route).
-It contains 25 task-specific Markdown skills, including Analytics and the PHP 8.3 upgrade.
+It contains 26 task-specific Markdown skills, including Analytics and the PHP 8.3 upgrade.
 Check each skill's tested-version metadata and the installed package version; the format
 works with compatible agent clients without requiring a particular hosted tool service.
 
@@ -34,6 +34,7 @@ works with compatible agent clients without requiring a particular hosted tool s
 | Write safety | br-idempotency, br-atomic-idempotency, br-optimistic-locking, br-single-use-token | [Migration](getting-started/migration) |
 | Browser reads and errors | br-cors-public-client, br-etag-cache, br-rate-limiting, br-error-contract | [Error contract](reference/error-codes) |
 | Woo CRUD | br-woo-routes | [Configuration](woocommerce/configuration), [Customers](woocommerce/customers), [Coupons](woocommerce/coupons) |
+| Shopper cart extensions | br-store-api-cart | [Store API changes](release-notes/v2.1.0#extend-the-shoppers-cart) |
 | Native reports | br-woo-analytics | [Analytics](woocommerce/analytics) |
 | Contracts | br-openapi | [OpenAPI](openapi/overview) |
 | Observability and crypto | br-audit-enrichment, br-crypto | [Middleware catalog](reference/middleware-catalog) |
@@ -68,6 +69,6 @@ python tests/openapi/validate.py /tmp/better-route-openapi.json
 ```
 
 Run native WP/Woo checks against disposable synthetic data and the host's actual auth/cache
-stack. The 2.0 CI covers PHP 8.3–8.5, plus WP 6.9.4/Woo 10.9.4 runtime checks on PHP
+stack. The 2.1 CI covers PHP 8.3–8.5, plus WP 6.9.4/Woo 10.9.4 and WP 7.2/Woo 11.3.1 runtime checks on PHP
 8.3/8.5 with HPOS/CPT and native ownership checks. That is not evidence for every version, external IdP, background
 import or third-party extension combination. Report uncovered deployment paths explicitly.

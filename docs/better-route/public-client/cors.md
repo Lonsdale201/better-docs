@@ -2,7 +2,7 @@
 title: CORS / Preflight
 ---
 
-`CorsMiddleware` *(v0.5.0)* gives a public-client REST surface a deliberate CORS contract instead of relying on default WordPress behavior. Since v1.1.0 it also installs a **WordPress CORS bridge** at `Router::register()` time, which answers preflight before WordPress dispatches the route and keeps the configured allowlist authoritative over core CORS headers — explicit `Router::options()` preflight routes are no longer required.
+`CorsMiddleware` *(v0.5.0)* gives a public-client REST surface a deliberate CORS contract instead of relying on default WordPress behavior. Since v1.1.0 it also installs a **WordPress CORS bridge** at `Router::register()` time, which answers preflight before WordPress dispatches the route and enforces the endpoint allowlist alongside applicable WordPress method restrictions — explicit `Router::options()` preflight routes are no longer required.
 
 ## Minimal example
 
@@ -22,14 +22,19 @@ The policy applies to every route inside the router/group. Preflight `OPTIONS` r
 
 Attach the middleware **before** calling `Router::register()` — registration is the moment each matched route is announced to the WordPress bridge *(v1.1.0)*.
 
-## WordPress CORS bridge *(v1.1.0)*
+## WordPress CORS bridge
 
-`CorsMiddleware` implements `WordPressRouteMiddlewareInterface`. When a route carrying it is registered, the route pattern is recorded in `WordPressCorsBridge`, which hooks two WordPress filters:
+The bridge answers a matching preflight before handler dispatch. It returns 204
+for an allowed origin and 403 for a disallowed origin when rejection is enabled.
+In 2.1, the requested method and the selected handler determine the policy,
+including when routes overlap. On WordPress 7.2+, the final
+`Access-Control-Allow-Methods` is the intersection of the endpoint policy and
+the methods emitted after `rest_allowed_cors_methods`. An empty intersection
+omits that header. Earlier cores use the endpoint's method policy.
 
-- `rest_pre_dispatch` (priority 9) — if the incoming request is a CORS preflight for a matched route, the bridge responds immediately: `204` with the negotiated headers for an allowed origin, or `403 cors_origin_denied` when the origin is disallowed and `rejectDisallowedOrigins` is `true`. The route callback and its `permission_callback` never run, so preflight works even though `OPTIONS` routes deny by default since v1.1.0.
-- `rest_pre_serve_request` (priority 20) — for matched routes, the bridge removes the `Access-Control-*` headers WordPress core emitted and replaces them with the policy's headers, merging `Vary` tokens. The configured allowlist is authoritative; core's permissive defaults cannot leak through.
-
-The bridge only affects routes that carry `CorsMiddleware` — the rest of the REST API keeps WordPress default behavior.
+The bridge preserves other `Vary` tokens, adds `Origin` and varies OPTIONS by
+`Access-Control-Request-Method`. Routes without CORS middleware keep their
+normal WordPress headers.
 
 ## Configuration validation *(v1.1.0)*
 

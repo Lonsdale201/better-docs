@@ -1,9 +1,16 @@
 ---
-title: Upgrade to 2.0
+title: Upgrade to 2.1
 ---
 
 The Composer package version, your REST namespace (such as `myapp/v1`), and your OpenAPI
 `info.version` are independent. Updating the library does not rename routes.
+
+## 2.0.0 to 2.1.0
+
+A `^2.0` constraint accepts 2.1. Update the lockfile with
+`composer update better-route/better-route`. Existing routes keep their
+defaults. Review site-level CORS method restrictions and handle a failed
+`set_paid` before retrying payment. [2.1 release notes](../release-notes/v2.1.0).
 
 ## 1.1.2 / 1.1.3 to 2.0.0
 
