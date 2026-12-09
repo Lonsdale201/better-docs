@@ -3,14 +3,14 @@ title: AI Agent Guidance
 sidebar_position: 99
 ---
 
-This guidance targets Better Route 2.1, PHP 8.3+. Read [migration guidance](getting-started/migration)
-before changing an existing integration and [release notes](release-notes/v2.1.0) for the scope.
+This guidance targets Better Route 2.2, PHP 8.3+. Read [migration guidance](getting-started/migration)
+before changing an existing integration and [release notes](release-notes/v2.2.0) for the scope.
 
 ## Resolve the actual version first
 
 ```bash
 composer show better-route/better-route
-composer require better-route/better-route:^2.1
+composer require better-route/better-route:^2.2
 composer check-platform-reqs --no-dev
 ```
 

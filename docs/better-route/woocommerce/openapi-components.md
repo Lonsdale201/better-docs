@@ -28,7 +28,7 @@ $document = $exporter->export($contracts, [
 **Orders**
 - `WooOrderAddress` — billing/shipping address fields
 - `WooOrderLineItemInput` — line item write payload
-- `WooOrderLineItem` — line item response
+- `WooOrderLineItem` — line item response. In 2.2 its `meta_data` entries accept either the display shape (`key`, `label`, formatted HTML `value`) or the legacy raw shape. Both modes and `none` allow an empty array.
 - `WooOrderInput` — order create/update payload
 - `WooOrder` — full order response
 - `WooOrderResponse` — `{data: WooOrder}`

@@ -7,11 +7,11 @@ sidebar_position: 1
 
 ## Status
 
-- Baseline documentation target: `v2.1.0` (PHP 8.3+)
-- Latest release: [`v2.1.0`](release-notes/v2.1.0)
+- Baseline documentation target: `v2.2.0` (PHP 8.3+)
+- Latest release: [`v2.2.0`](release-notes/v2.2.0)
 - PHP 8.1 security maintenance release: [`v1.1.3`](release-notes/v1.1.3)
 - Upgrade guidance: [coordinate writers and review integration changes](getting-started/migration)
-- Packagist: `composer require better-route/better-route:^2.1`
+- Packagist: `composer require better-route/better-route:^2.2`
 - Public consumer skills: [wp-agent-skills/better-route](https://github.com/Lonsdale201/wp-agent-skills/tree/main/better-route)
 
 ## What you get

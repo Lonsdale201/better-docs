@@ -14,6 +14,10 @@ The Orders resource provides full CRUD for WooCommerce orders with HPOS support.
 | PUT / PATCH    | `/woo/orders/{id}`  | Update order   |
 | DELETE         | `/woo/orders/{id}`  | Delete order   |
 
+Lists, reads, updates and deletes share the WooCommerce order-view type allowlist.
+Refunds and subscriptions are excluded even when registered as viewable. Looking up
+an excluded ID returns the same 404 as a missing order.
+
 ## List query parameters
 
 | Parameter     | Type           | Default           | Description                         |
@@ -26,6 +30,10 @@ The Orders resource provides full CRUD for WooCommerce orders with HPOS support.
 | `page`        | int            | 1                 | Page number                         |
 | `per_page`    | int            | 20                | Items per page (max 100)            |
 
+Without a status filter, both results and totals use WooCommerce order statuses
+marked `show_in_admin_all_list`. Request `status=checkout-draft` explicitly
+for abandoned or in-progress checkout drafts.
+
 Allowed sort fields: `date_created`, `date_modified`, `id`, `total`
 
 ## Available fields
@@ -33,6 +41,24 @@ Allowed sort fields: `date_created`, `date_modified`, `id`, `total`
 **List defaults:** id, number, status, currency, total, customer_id, date_created, date_modified
 
 **All fields:** id, number, status, currency, total, total_tax, customer_id, billing_email, payment_method, payment_method_title, date_created, date_modified, billing, shipping, customer_note, meta_data, line_items
+
+## Line-item metadata
+
+As of 2.2, the default `display` mode returns WooCommerce's formatted item metadata.
+Each entry contains `key`, `label` and a sanitized HTML `value`. Plugins can make
+ordinary metadata visible through the WooCommerce formatter. Choose `none` to
+return an empty array, or configure `raw` on the server to preserve the 2.1 shape:
+
+```php
+use BetterRoute\Integration\Woo\WooOrderService;
+use BetterRoute\Integration\Woo\WooRouteRegistrar;
+
+$service = new WooOrderService(lineItemMeta: 'raw');
+(new WooRouteRegistrar(orderService: $service))->register('myapp/v1');
+```
+
+The mode affects item metadata in responses. Order-level metadata and write payloads
+keep their existing contracts.
 
 ## Create / Update payload
 

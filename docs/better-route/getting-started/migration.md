@@ -5,6 +5,18 @@ title: Upgrade to 2.1
 The Composer package version, your REST namespace (such as `myapp/v1`), and your OpenAPI
 `info.version` are independent. Updating the library does not rename routes.
 
+## 2.1.0 to 2.2.0
+
+Check consumers of `line_items[].meta_data` before updating the Composer lockfile.
+The default entries now contain a metadata key, a label and a formatted HTML value.
+Choose the server-side `raw` option to retain the previous response during migration,
+or `none` for an empty metadata array. The write payload stays the same.
+[Order configuration](../woocommerce/orders#line-item-metadata).
+
+Refund and subscription IDs now return 404 from the merchant order resource.
+Lists omit checkout drafts by default. Pass `status=checkout-draft` for a draft queue.
+[2.2 release notes](../release-notes/v2.2.0).
+
 ## 2.0.0 to 2.1.0
 
 A `^2.0` constraint accepts 2.1. Update the lockfile with
