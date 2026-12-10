@@ -37,9 +37,9 @@ title: Middleware Catalog
 
 ## Public-client / CORS *(v0.5.0)*
 
-- `BetterRoute\Middleware\Cors\CorsMiddleware` — applies a `CorsPolicy`, short-circuits preflight `OPTIONS` with `204`; *(v1.1.0)* implements `WordPressRouteMiddlewareInterface`, so `Router::register()` installs the WordPress CORS bridge for every route it is attached to; origins, methods, and header names are validated against response-header injection
+- `BetterRoute\Middleware\Cors\CorsMiddleware` — applies a `CorsPolicy`, short-circuits preflight `OPTIONS` with `204`; *(v1.1.0)* supports per-handler CORS through `WordPressEndpointMiddlewareInterface`, so `Router::register()` installs the WordPress CORS bridge for every route it is attached to; origins, methods, and header names are validated against response-header injection
 - `BetterRoute\Middleware\Cors\CorsPolicy` — origin allowlist, methods/headers/exposed-headers, credentials, max age
-- `BetterRoute\Middleware\Cors\WordPressCorsBridge` *(v1.1.0)* — installed automatically when `CorsMiddleware` is attached; handles allowed/denied preflight on `rest_pre_dispatch` (priority 9) before WordPress dispatches the route, and replaces WordPress core CORS headers on `rest_pre_serve_request` (priority 20) so the configured allowlist stays authoritative for matched routes
+- `BetterRoute\Middleware\Cors\WordPressCorsBridge` *(v1.1.0)* — installed automatically when `CorsMiddleware` is attached; handles allowed/denied preflight on `rest_pre_dispatch` (priority 9) before WordPress dispatches the route, and replaces WordPress core CORS headers on `rest_pre_serve_request` (priority 20) so the selected handler’s policy applies. On WordPress 7.2+ its allowed methods intersect with the site’s `rest_allowed_cors_methods`
 - `BetterRoute\Middleware\WordPressRouteMiddlewareInterface` *(v1.1.0)* — implemented by middleware that needs a WordPress-level hook per registered route (`registerWordPressRoute($namespace, $route)`)
 - `Router::options()` — register explicit preflight routes when you need a custom preflight handler; *(v1.1.0)* no longer required for CORS (the bridge answers preflight), and `OPTIONS` routes now deny by default like every other method — declare intent explicitly
 
@@ -116,4 +116,4 @@ Order recommendation:
 5. `RateLimitMiddleware` only: client IP fallback → `"ip:{clientIp}"`
 6. otherwise → `"guest"`
 
-Composite keys are canonical-JSON encoded (`Support\Canonicalizer`), so key stability no longer depends on parameter order. Upgrading from any earlier version invalidates previously stored keys once — expect a one-time cache miss. Pass an explicit `keyResolver` to keep keys stable across upgrades.
+Composite keys are canonical-JSON encoded (`Support\Canonicalizer`), so key stability no longer depends on parameter order. The 1.1.1 key change makes earlier response-cache entries cold. For idempotent writes, [coordinate the migration](../getting-started/migration#coordinate-idempotent-writers) and reconcile outstanding retries before switching writers. The 2.1 to 2.2 upgrade preserves these keys.

@@ -4,9 +4,7 @@ title: WooCommerce Overview
 
 The WooCommerce integration layer provides a full CRUD REST surface for Orders, Products, Customers, and Coupons on top of the `better-route` router.
 
-These are administrative CRUD endpoints with capability checks, not Store API cart/checkout
-endpoints. Version 1.1.2 also offers opt-in read-only [Analytics reports](analytics), registered
-manually; it adds no storefront or refund routes.
+Use the registrar for merchant CRUD, and register [Analytics reports](analytics) separately. For shopper-specific data, [extend the native Store API cart](../release-notes/v2.1.0#extend-the-shoppers-cart). A read callback supplies `extensions.<namespace>`. An optional update callback handles `POST /wc/store/v1/cart/extensions` with the shopper’s Store API nonce or Cart-Token.
 
 ## Minimal example
 
@@ -35,7 +33,7 @@ This registers all four resource groups under `/wp-json/myplugin/v1/woo/`.
 - *(v1.1.0)* deterministic list pagination — every sort gets an `ID` tie-breaker, so rows with equal sort values cannot repeat or vanish across pages
 - *(v1.1.0)* WordPress global REST parameters (`_fields`, `_locale`, `_embed`, `_envelope`, `_jsonp`) are accepted by the unknown-param check instead of returning `400`
 - CustomerRolePolicy defaults to customer; 1.1.2 permits configured customer-like roles while excluding privileged users. Native mutation capabilities remain mandatory.
-- Coupon management state/status filters and numeric usage/expiry sorts; metadata is opt-in on customer/coupon DTOs.
+- Coupon management state/status filters and numeric usage/expiry sorts; customer detail and mutation responses include filtered public metadata by default. Customer lists and coupon lists/details omit it by default.
 - *(v0.3.0)* protected meta keys (`_...`) hidden from output and rejected on write by default
 
 ## Architecture
@@ -51,7 +49,7 @@ register report-specific routes and helper contracts as described in [Analytics]
 
 ## Prerequisites
 
-- WooCommerce 8.0+ (HPOS-capable)
+- Better Route 2.2 CI covers WooCommerce 10.9.4 on WordPress 6.9.4 and WooCommerce 11.3.1 on WordPress 7.2, with HPOS and legacy order storage.
 - `better-route` installed via Composer
 
 ## Route map
@@ -70,4 +68,4 @@ The base path `/woo` is configurable via the `basePath` option.
 - WooCommerce is active and functions like `wc_get_orders()` are available
 - HPOS is enabled (if `requireHpos` is true)
 - Unknown query parameters return `400`
-- Requesting non-existent fields in `?fields=` does not cause errors (unknown fields are silently ignored)
+- Unknown names in `?fields=` return `400 validation_failed` on lists and detail reads

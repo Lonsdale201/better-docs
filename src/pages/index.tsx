@@ -4,12 +4,14 @@ import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import styles from './index.module.css';
 
+const betterRouteRelease = 'v2.2.0';
+
 const betterRouteLinks = [
   {label: 'Introduction', to: '/docs/better-route/intro'},
   {label: 'Installation', to: '/docs/better-route/getting-started/installation'},
   {label: 'Router API', to: '/docs/better-route/reference/router-api'},
   {label: 'OpenAPI', to: '/docs/better-route/openapi/overview'},
-  {label: 'Release v0.3.0', to: '/docs/better-route/release-notes/v0.3.0'},
+  {label: `Release ${betterRouteRelease}`, to: `/docs/better-route/release-notes/${betterRouteRelease}`},
 ];
 
 const betterDataLinks = [
@@ -33,7 +35,7 @@ export default function Home(): ReactNode {
       description="Documentation for the better-route and better-data WordPress PHP libraries.">
       <header className={styles.hero}>
         <div className="container">
-          <p className={styles.kicker}>better-route v0.3.0 · better-data v1.0.0</p>
+          <p className={styles.kicker}>better-route {betterRouteRelease} · better-data v1.0.0</p>
           <Heading as="h1" className={styles.title}>
             Better Docs
           </Heading>
@@ -59,9 +61,9 @@ export default function Home(): ReactNode {
         <section className="container">
           <Heading as="h2">better-route</Heading>
           <p>
-            Composer-first WordPress REST contract layer — fluent router, middleware
-            pipeline, Resource DSL for CPTs and custom tables, full WooCommerce integration,
-            OpenAPI 3.1 export.
+            PHP 8.3+ routing and middleware for the WordPress REST API. Define resources for
+            posts or custom tables, publish OpenAPI 3.1 contracts, manage WooCommerce data,
+            and extend the shopper’s Store API cart.
           </p>
           <div className={styles.grid}>
             {betterRouteLinks.map((item) => (

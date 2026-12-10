@@ -2,6 +2,8 @@
 title: Common Scenarios
 ---
 
+Run route and resource registration examples inside the host’s `rest_api_init` callback. Register resources before exporting their contracts.
+
 ## Scenario 1: Public content read API
 
 Goal: expose posts read-only for frontend app.
@@ -26,16 +28,16 @@ Notes:
 
 ## Scenario 2: Protected write API with idempotency + optimistic lock
 
-Goal: safe concurrent updates from external writer.
+Use a persistent [atomic store](../write-safety/atomic-idempotency). The version reader and update handler must target the article in the URL. The handler advances the stored version before returning.
 
 ```php
-$router->middleware([
-    new IdempotencyMiddleware(new TransientIdempotencyStore(), ttlSeconds: 300, requireKey: true),
-    new OptimisticLockMiddleware(new CallbackOptimisticLockVersionResolver($resolveVersion)),
-]);
-
-$router->patch('/orders/(?P<id>\d+)', $updateOrder)
-    ->permission(static fn (): bool => current_user_can('edit_posts'));
+$router->patch('/articles/(?P<id>\d+)', $updateArticle)
+    ->permission(static fn ($request): bool =>
+        current_user_can('edit_post', (int) $request->get_url_params()['id']))
+    ->middleware([
+        new AtomicIdempotencyMiddleware($atomicStore, ttlSeconds: 300, requireKey: true),
+        new OptimisticLockMiddleware(new CallbackOptimisticLockVersionResolver($resolveVersion)),
+    ]);
 ```
 
 Expected failures:

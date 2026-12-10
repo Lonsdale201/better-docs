@@ -4,6 +4,8 @@ title: openapi.json Endpoint
 
 Use `OpenApiRouteRegistrar` to expose API docs as REST endpoint.
 
+Run route and resource registration examples inside the host’s `rest_api_init` callback. Register resources before exporting their contracts.
+
 ## Default permission (v0.3.0)
 
 Since v0.3.0, the endpoint defaults to `current_user_can('manage_options')` — the doc is admin-only out of the box. To restore the v0.2.0 public default, pass an explicit `permissionCallback`:

@@ -156,14 +156,14 @@ interface JwksProviderInterface
 
 ```php
 do_action('better_route/jwks_refresh');                              // refresh all
-do_action('better_route/jwks_refresh', 'https://issuer.example.com'); // refresh that issuer only
+do_action('better_route/jwks_refresh', 'https://issuer.example.com'); // invalidate matching and unscoped providers
 ```
 
-When the provider was built with an `issuer`, the issuer-scoped variant only clears that provider. When called without an issuer, every registered provider clears its cache.
+When the provider was built with an `issuer`, a matching issuer invalidates its cache. Providers created without an issuer also accept issuer-specific invalidations. When called without an issuer, every registered provider clears its cache.
 
 Trigger this from your auth provisioning flow when you rotate keys, or from a CLI/cron job after a webhook from the issuer.
 
-*(v1.1.0)* The hook clears the cache **and** the refresh cooldown, so a deliberate rotation takes effect immediately. Direct `refresh()` calls, by contrast, respect `minimumRefreshIntervalSeconds` and become no-ops inside the cooldown window.
+*(v1.1.0)* The hook clears the cache **and** the refresh cooldown, so the next key lookup can fetch fresh keys immediately. Direct `refresh()` calls, by contrast, respect `minimumRefreshIntervalSeconds` and become no-ops inside the cooldown window.
 
 ## Validation checklist
 

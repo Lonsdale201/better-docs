@@ -130,7 +130,7 @@ interface LeaseAwareAtomicIdempotencyStoreInterface extends AtomicIdempotencySto
 
 `AtomicIdempotencyRecord` carries one of `RESERVED`, `IN_PROGRESS`, `REPLAY`, `CONFLICT`, plus *(v1.1.0)* the `reservationToken` issued to the reserving request. The middleware uses these states to decide whether to run the handler, replay, or throw.
 
-When implementing a custom backend (Redis, Memcached, external service), the hard requirements are that `reserve()` is **atomic** — only one caller may receive `RESERVED` for a given `(key, fingerprint)` pair while a record is open (`SET NX` / `INSERT … ON CONFLICT DO NOTHING` / equivalent) — and that complete/release verify the reservation token before mutating the record.
+Reserve the key atomically, for example with Redis `SET NX` or a unique database key. While that reservation is open, only one caller may receive `RESERVED`. A different fingerprint for the same key must produce a conflict. Complete and release operations must verify the reservation token before changing the record.
 
 ## Combining with other middleware
 

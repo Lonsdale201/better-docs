@@ -279,27 +279,30 @@ add_action('rest_api_init', function (): void {
         '/products',
         ProductDto::class,
         function (ProductDto $dto): ProductDto {
-            $id = $dto->saveAsPost();
+            $id = \BetterData\Sink\PostSink::insert($dto);
             return $dto->with(['id' => $id]);
         },
         [
             'operationId' => 'productsCreate',
             'tags' => ['Products'],
             'envelope' => true,
-            'permissionCallback' => fn () => current_user_can('edit_posts'),
+            'permissionCallback' => fn () => current_user_can('edit_products'),
         ],
     );
 
     BetterRouteBridge::patch(
         $router,
-        '/products/{id}',
+        '/products/(?P<id>\d+)',
         ProductDto::class,
         function (ProductDto $dto): ProductDto {
-            $dto->saveAsPost(only: ['price'], skipNullDeletes: true);
+            \BetterData\Sink\PostSink::update($dto, only: ['price'], skipNullDeletes: true);
             return $dto;
         },
         [
             'source' => 'json',
+            'permissionCallback' => static fn ($request): bool =>
+                get_post_type((int) $request->get_url_params()['id']) === 'product'
+                && current_user_can('edit_post', (int) $request->get_url_params()['id']),
             'routeFields' => ['id'],
             'operationId' => 'productsUpdate',
             'tags' => ['Products'],

@@ -53,7 +53,7 @@ decides cart, product, customer and redemption eligibility.
   "amount": "25.00",
   "discount_type": "percent",
   "description": "Summer sale 25% off",
-  "date_expires": "2025-09-01T00:00:00",
+  "date_expires": null,
   "usage_limit": 500,
   "usage_limit_per_user": 1,
   "individual_use": true,
@@ -65,7 +65,7 @@ decides cart, product, customer and redemption eligibility.
   "excluded_product_ids": [99],
   "email_restrictions": ["vip@example.com"],
   "meta_data": [
-    { "key": "campaign", "value": "summer-2025" }
+    { "key": "campaign", "value": "summer" }
   ]
 }
 ```
@@ -91,7 +91,7 @@ decides cart, product, customer and redemption eligibility.
 
 **Since 1.0.0:**
 
-- The `code` filter and coupon creation resolve through `wc_get_coupon_id_by_code()`, applying WooCommerce's coupon-code normalization and cache instead of a raw title match.
+- The `code` list filter compares the coupon title with the WooCommerce-normalized code. Create and rename operations use `wc_get_coupon_id_by_code()` to check for duplicates.
 - Creating a coupon whose `code` already exists is rejected with `409 coupon_exists` (duplicate codes make `WC_Coupon( code )` resolution ambiguous at apply time).
 - Monetary fields (`amount`, `minimum_amount`, `maximum_amount`) are serialized as decimal strings in responses.
 - Invalid input rejected by a WooCommerce CRUD setter (e.g. an invalid `discount_type`, a `WC_Data_Exception`) is returned as `400`, not `500`.

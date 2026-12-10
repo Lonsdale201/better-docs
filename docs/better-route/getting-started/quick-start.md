@@ -3,7 +3,7 @@ title: Quick Start
 ---
 
 :::tip Working with an AI agent?
-All better-route agent skills live in one place: **[Lonsdale201/wp-agent-skills → better-route](https://github.com/Lonsdale201/wp-agent-skills/tree/main/better-route)** — 23 task-scoped skills (routing, auth, write safety, CORS, OpenAPI, WooCommerce, …). See [AI Agent Skills](../agents) for the highlights.
+All better-route agent skills live in one place: **[Lonsdale201/wp-agent-skills → better-route](https://github.com/Lonsdale201/wp-agent-skills/tree/main/better-route)** — task-scoped skills (routing, auth, write safety, CORS, OpenAPI, WooCommerce, …). See [AI Agent Skills](../agents) for the highlights.
 :::
 
 <a className="button button--primary" href="https://github.com/Lonsdale201/wp-agent-skills/tree/main/better-route" target="_blank" rel="noopener noreferrer">Browse the agent skills on GitHub →</a>
@@ -56,19 +56,19 @@ add_action('rest_api_init', function (): void {
 ```php
 use BetterRoute\OpenApi\OpenApiRouteRegistrar;
 
-OpenApiRouteRegistrar::register(
-    restNamespace: 'better-route/v1',
-    contractsProvider: static fn (): array => [
-        // typically merge router/resource contracts here
-    ],
-    options: [
-        'title' => 'better-route API',
-        'version' => 'v1.1.0',
-        'serverUrl' => '/wp-json',
-        // Override the admin-only default (introduced in v0.3.0) to expose the doc:
-        // 'permissionCallback' => static fn (): bool => true,
-    ]
-);
+use BetterRoute\Router\Router;
+
+add_action('rest_api_init', static function (): void {
+    $router = Router::make('myapp', 'v1');
+    $router->get('/ping', static fn (): array => ['pong' => true])->publicRoute();
+    $router->register();
+
+    OpenApiRouteRegistrar::register(
+        restNamespace: 'myapp/v1',
+        contractsProvider: static fn (): array => $router->contracts(true),
+        options: ['title' => 'My App API', 'version' => '1.0', 'serverUrl' => '/wp-json'],
+    );
+});
 ```
 
 The `openapi.json` endpoint is admin-only (`manage_options`) by default since v0.3.0. Pass `permissionCallback` if you need a different policy.
@@ -83,5 +83,5 @@ The `openapi.json` endpoint is admin-only (`manage_options`) by default since v0
 ## Validation checklist
 
 - endpoint responds under `/wp-json/...`
-- error payload includes `requestId`
+- Better Route’s default error envelope includes `requestId`. Also handle native WordPress permission and argument errors (`code`, `message`, `data`).
 - unknown query params fail with `400` on resource list routes

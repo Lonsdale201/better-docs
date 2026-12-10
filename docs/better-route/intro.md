@@ -29,6 +29,8 @@ sidebar_position: 1
 - OpenAPI 3.1 exporter with unique operation IDs, nested local-reference checks, external document/wire validation and a protected `openapi.json` endpoint
 - WooCommerce integration: Orders, Products, Customers, Coupons with full CRUD, query parsing, HPOS guard, capability-checked writes, protected meta keys, configurable `deleteMode`, and pre-built OpenAPI component schemas
 - Configurable customer visibility and coupon management states, with security-sensitive/internal metadata protections
+- Native [Store API cart extensions](release-notes/v2.1.0#extend-the-shoppers-cart) for shopper-specific data and optional cart updates
+- [Per-endpoint response processing](reference/router-api) for fields, links and embedding on WordPress 7.2+
 - Twelve opt-in native [Analytics reports](woocommerce/analytics), including comparison and historical import-readiness checks
 
 ## Who this is for

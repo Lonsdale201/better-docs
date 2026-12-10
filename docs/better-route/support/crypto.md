@@ -9,7 +9,9 @@ The helper is intentionally small. It wraps PHP's existing primitives so the sam
 ## Constant-time compare
 
 ```php
+use BetterRoute\Http\ApiException;
 use BetterRoute\Support\Crypto;
+use BetterRoute\Support\CryptoEncoding;
 
 if (!Crypto::equals($expected, $candidate)) {
     throw new ApiException('Invalid token.', 401, 'invalid_token');

@@ -13,6 +13,8 @@ Execution order is:
 3. route middleware
 4. handler
 
+Global and group middleware are captured when each route is declared. Add them before the route definitions they should protect.
+
 ## Accepted middleware forms
 
 - class implementing `BetterRoute\Middleware\MiddlewareInterface`
@@ -30,9 +32,9 @@ A middleware may return early and skip downstream calls. This is used for:
 ## Factory-based resolution example
 
 ```php
-$router->middlewareFactory(function (string $class): mixed {
+$router->middlewareFactory(function (string $class) use ($verifier): mixed {
     if ($class === JwtAuthMiddleware::class) {
-        return new JwtAuthMiddleware($verifier, ['content:*'], new WpClaimsUserMapper());
+        return new JwtAuthMiddleware($verifier, ['content:read'], new WpClaimsUserMapper());
     }
 
     return null;

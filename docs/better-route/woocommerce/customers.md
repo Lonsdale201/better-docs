@@ -44,7 +44,7 @@ on read. Custom third-party authorization metadata needs an application allowlis
 | `fields`  | string         | default set          | Comma-separated field names        |
 | `role`    | string\|array  | —                    | Filter by role (comma-separated)   |
 | `email`   | string         | —                    | Exact email match                  |
-| `search`  | string         | —                    | Wildcard search on display name    |
+| `search`  | string         | —                    | Wildcard search using native WP user search columns    |
 | `sort`    | string         | `-registered_date`   | Sort field, prefix `-` for DESC    |
 | `page`    | int            | 1                    | Page number                        |
 | `per_page`| int            | 20                   | Items per page (max 100)           |
@@ -97,7 +97,7 @@ Allowed sort fields: `registered_date`, `id`, `email`, `display_name`
 - `username` is create-only. It cannot be changed after creation. *(v1.1.0)* sending `username` in an update payload returns `400 validation_failed`; previously it was silently ignored.
 - `password` is write-only. It is never returned in responses.
 - Address fields (billing/shipping): first_name, last_name, company, address_1, address_2, city, state, postcode, country, email, phone.
-- Delete uses `wp_delete_user()` and permanently removes the WordPress user.
+- Delete uses `wp_delete_user()` and deletes the user on a single site. On multisite it removes the user from the current site.
 
 **Since 1.1.0:**
 

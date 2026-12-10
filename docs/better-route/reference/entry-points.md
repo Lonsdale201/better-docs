@@ -28,9 +28,14 @@ $document = $exporter->export($contracts, ['version' => 'v1.1.0']);
 Usage:
 
 ```php
-$router = BetterRoute::wooRouteRegistrar()
-    ->register('myapp/v1');
+add_action('rest_api_init', static function (): void {
+    BetterRoute::wooRouteRegistrar()->register('myapp/v1');
+});
 ```
+
+### `BetterRoute::wooAnalyticsService(): WooAnalyticsService`
+
+Creates the service used by [opt-in Analytics report routes](../woocommerce/analytics).
 
 ### `BetterRoute::wooOpenApiComponents(): array`
 
@@ -54,6 +59,4 @@ HposGuard::declareCompatibility(__FILE__);
 
 ## Version marker
 
-The latest released Composer tag is `v1.1.0`.
-
-`BetterRoute\Support\Version::VERSION` is the in-source marker; treat the Composer tag as the source of truth and align documentation against `v1.1.0` behavior.
+Run `composer show better-route/better-route` to identify the installed release. The legacy `BetterRoute\Support\Version::VERSION` constant in 2.2.0 still reports `1.1.1`.

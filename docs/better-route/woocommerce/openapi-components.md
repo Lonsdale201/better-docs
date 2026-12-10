@@ -59,7 +59,7 @@ $document = $exporter->export($contracts, [
 - Twenty-four Analytics Result/Response components, accessed through `WooAnalyticsOpenApi::meta(report)`; see [Analytics](analytics)
 
 In 1.1.2 projected DTO properties remain optional, even when response envelopes are
-required. Customer/coupon metadata is opt-in. Coupon input accepts native date clearing,
+required. Customer detail and mutation responses include filtered public metadata by default. Customer lists and coupon lists/details omit metadata by default. Coupon input accepts native date clearing,
 registered custom discount types and supported coercions. Generic metadata values use a
 boolean true schema. ErrorResponse covers native WordPress and Better Route error shapes.
 
@@ -75,6 +75,8 @@ The `OpenApiExporter` supports declaring security schemes in the exported docume
 $document = $exporter->export($contracts, [
     'title'   => 'My Store API',
     'version' => '1.0.0',
+    'components' => \BetterRoute\BetterRoute::wooOpenApiComponents(),
+    'strictSchemas' => true,
     'securitySchemes' => [
         'bearerAuth' => [
             'type'         => 'http',

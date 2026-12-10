@@ -9,7 +9,8 @@ Resource list endpoints are strict by design.
 - `fields`: comma-separated projection
 - `sort`: field or `-field`
 - `page`: positive integer
-- `per_page`: positive integer, capped by `maxPerPage`
+- `per_page`: positive integer up to `maxPerPage`. Larger values return 400.
+- WordPress global parameters `_locale`, `_fields`, `_embed`, `_envelope` and `_jsonp`
 - declared filters only (from `filters([...])`)
 
 ## Strict behavior

@@ -34,7 +34,7 @@ the service is not an arbitrary native REST proxy.
 
 | Parameter | Contract |
 |---|---|
-| after / before | Datetimes with optional offsets; omitted offset uses shop timezone; default last seven days |
+| after / before | `YYYY-MM-DDTHH:MM:SS` with optional `Z` or `±HH:MM`. An omitted offset uses the shop timezone. The default window is the last seven days. |
 | compare_after / compare_before | Both required together; independently validated comparison window |
 | page / per_page | Paginated reports: page 1–10000, per_page 1–100; defaults 1/20 |
 | orderby / order | Report-specific orderby allowlist; asc/desc, stock defaults asc and other reports desc |
@@ -78,7 +78,7 @@ Override the helper operation ID if exposing one report more than once.
 
 ## Tested scope
 
-The 2.0 CI uses WP 6.9.4/Woo 10.9.4, PHP 8.3/8.5 and HPOS/CPT. Synthetic native lookup data covers
+The 2.2 CI uses WP 6.9.4/Woo 10.9.4 and WP 7.2/Woo 11.3.1, with PHP 8.3/8.5 and HPOS/CPT. Synthetic native lookup data covers
 all twelve reports, reports-only users, comparison, readiness, projection and identity
 preservation; external JSON Schema validation checks actual responses. Readiness providers
 are request-local fixtures. This does not establish a complete background import, an

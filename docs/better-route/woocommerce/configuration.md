@@ -4,6 +4,8 @@ title: Configuration
 
 `WooRouteRegistrar::register()` accepts an options array that controls every aspect of the WooCommerce layer.
 
+Run the registrar examples inside the host’s `rest_api_init` callback.
+
 ## Minimal example
 
 ```php
@@ -73,12 +75,14 @@ manage_woocommerce; invalid/empty rules deny. Native customer mutation capabilit
 Configures immutable customer-like role visibility and privileged-role exclusions across
 list/detail/mutations. Requests only narrow it; see [Customers](customers).
 
+Configure order line-item metadata on the [injected order service](orders#line-item-metadata). The service accepts `display`, `raw` or `none`.
+
 **operationIdPrefix** (string, default empty, 1.1.2)
 Prefixes generated OpenAPI operation IDs when combining multiple registrations. PUT IDs
 end Update; PATCH IDs end Patch. Choose a distinct prefix for each registration.
 
 **actions** (array)
-Per-resource list of enabled actions. Omit an action to disable its route entirely. Valid values: `list`, `get`, `create`, `update`, `delete`.
+Per-resource list of enabled actions. Within a configured resource, omit an action to disable its route. Omitting the resource itself enables all its default actions. Valid values: `list`, `get`, `create`, `update`, `delete`.
 
 **Since 1.1.0:** an explicit empty list (`'coupons' => []`) disables the resource entirely — no coupon routes are registered. (Before 1.1.0 an empty list silently fell back to the full action set.) Unknown action names and non-array values are now rejected with an `InvalidArgumentException` at registration time instead of being silently ignored.
 
@@ -98,9 +102,9 @@ Applies to orders, products, and coupons. `'force'` permanently deletes the enti
 
 ## v0.3.0 security defaults
 
-- **Customer endpoints are restricted to users with the `customer` role.** Lookups for non-customer users return `404`.
+- **Customer endpoints default to users with the `customer` role.** Lookups outside the configured customer-role policy return `404`.
 - **Customer create/update/delete require WordPress user-management capabilities** (`create_users` / `edit_user` / `delete_user`) in addition to the configured `permissions` capability.
-- **Protected meta keys (starting with `_`) are not returned and not writable** by default. Pass `$allowProtected = true` at the call site only when intentional.
+- **Protected meta keys (starting with `_`) are not returned and not writable** by default. The lower-level metadata helper’s `$allowProtected` argument is outside the registrar and HTTP options.
 
 ## Declaring HPOS compatibility (host plugin) *(v1.0.0)*
 
@@ -120,6 +124,8 @@ $router = \BetterRoute\BetterRoute::wooRouteRegistrar()
         'actions' => [
             'orders'   => ['list', 'get'],
             'products' => ['list', 'get'],
+            'customers' => [],
+            'coupons' => [],
         ],
     ]);
 ```
@@ -128,6 +134,6 @@ This exposes only GET endpoints. No create/update/delete routes are registered.
 
 ## Common mistakes
 
-- Setting `basePath` to an empty string — it defaults back to `/woo`
+- Omit `basePath` to use `/woo`. Supply a nonempty prefix to override it.
 - Enabling `requireHpos` on a site without WooCommerce — the guard returns `503` before any handler runs
 - Forgetting that `maxPerPage` must be >= `defaultPerPage`

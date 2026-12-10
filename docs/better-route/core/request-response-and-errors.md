@@ -69,6 +69,6 @@ Errors on those routes use the RFC 6749 shape (`{ "error": ..., "error_descripti
 
 ## Validation checklist
 
-- every error payload contains `requestId`
+- the default Better Route error envelope contains `requestId`. Native WordPress errors before dispatch use `{code,message,data}`. OAuth-format errors carry `request_id` only when explicitly requested.
 - business conflict uses `ConflictException` (`409`)
 - a *failed* precondition uses `PreconditionFailedException` (`412`); a *missing* required precondition uses `PreconditionRequiredException` (`428`, since 1.0.0)

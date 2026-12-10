@@ -4,6 +4,8 @@ title: CPT Resource
 
 CPT resources map a post type to REST endpoints with policy and visibility controls.
 
+Run route and resource registration examples inside the host’s `rest_api_init` callback. Register resources before exporting their contracts.
+
 ## Minimal example
 
 ```php
