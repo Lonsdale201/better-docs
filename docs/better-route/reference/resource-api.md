@@ -2,6 +2,8 @@
 title: Resource API Reference
 ---
 
+Run route and resource registration examples inside the host’s `rest_api_init` callback. Register resources before exporting their contracts.
+
 ## Constructor
 
 - `Resource::make(string $name): Resource`
@@ -62,8 +64,8 @@ Supported policy patterns:
 
 `BetterRoute\Resource\ResourcePolicy` returns ready-to-pass policy arrays:
 
-- `ResourcePolicy::adminOnly(string $cap = 'manage_options'): array`
-- `ResourcePolicy::publicReadPrivateWrite(string|list<string> $writeCap = 'manage_options'): array`
+- `ResourcePolicy::adminOnly(string $capability = 'manage_options'): array`
+- `ResourcePolicy::publicReadPrivateWrite(string|list<string> $writeCapability = 'manage_options'): array`
 - `ResourcePolicy::capabilities(array $permissions): array`
 - `ResourcePolicy::callbacks(array $callbacks): array`
 
@@ -85,7 +87,7 @@ Custom-table resources (`sourceTable()`) reject every action — including `list
 - `min` / `max` (numeric)
 - `minLength` / `maxLength` (string)
 - `regex` (string; preg pattern)
-- `enum`: `['values' => [...]]`
+- For an enum, set both keys in the field rule, e.g. `['type' => 'enum', 'values' => ['draft', 'publish']]`
 - `sanitize`: `'text'|'email'|'key'|'url'|callable`
 
 Validation failures return `400 validation_failed` with `details.fieldErrors` mapping each invalid field to its messages.

@@ -30,14 +30,16 @@ For a typical authenticated public-client write route:
 ```php
 $router->middleware([
     new CorsMiddleware($corsPolicy),
-    new RateLimitMiddleware($limiter, limit: 60, windowSeconds: 60),
     new MetricsMiddleware($metricSink),
-    new AuditEnricherMiddleware(['resource' => 'account']),
-    new AuditMiddleware($logger),
 ]);
 
-$router->group('/account', function (Router $r) use ($jwt, $idempotencyStore): void {
-    $r->middleware([$jwt]);
+$router->group('/account', function (Router $r) use ($jwt, $idempotencyStore, $limiter, $logger, $showOrder, $cancelOrder): void {
+    $r->middleware([
+        $jwt,
+        new AuditEnricherMiddleware(['resource' => 'account']),
+        new AuditMiddleware($logger),
+        new RateLimitMiddleware($limiter, limit: 60, windowSeconds: 60),
+    ]);
 
     // (v1.1.0) No explicit OPTIONS route needed: with CorsMiddleware attached,
     // the WordPress CORS bridge answers preflight before dispatch.
@@ -45,7 +47,7 @@ $router->group('/account', function (Router $r) use ($jwt, $idempotencyStore): v
     $r->get('/orders/(?P<id>\d+)', $showOrder)
         ->middleware([
             new OwnershipGuardMiddleware(
-                ownerResolver: fn ($ctx) => resolve_order_owner_id($ctx->request),
+                ownerResolver: fn ($ctx) => resolve_order_owner_id((int) $ctx->request->get_url_params()['id']),
                 bypassCapability: 'manage_woocommerce'
             ),
         ])
@@ -54,7 +56,7 @@ $router->group('/account', function (Router $r) use ($jwt, $idempotencyStore): v
     $r->post('/orders/(?P<id>\d+)/cancel', $cancelOrder)
         ->middleware([
             new OwnershipGuardMiddleware(
-                ownerResolver: fn ($ctx) => resolve_order_owner_id($ctx->request)
+                ownerResolver: fn ($ctx) => resolve_order_owner_id((int) $ctx->request->get_url_params()['id'])
             ),
             new AtomicIdempotencyMiddleware($idempotencyStore, ttlSeconds: 900, requireKey: true),
         ])
@@ -62,7 +64,7 @@ $router->group('/account', function (Router $r) use ($jwt, $idempotencyStore): v
 });
 ```
 
-Order matters. CORS must run first so preflight can short-circuit before auth or rate limit. Auth must run before ownership and idempotency so the key resolver sees the auth context. Audit enricher must run before `AuditMiddleware` so the merged `audit` attribute is in place when the event is emitted.
+The handlers must use the same URL ID as the ownership check. CORS must run first so preflight can short-circuit before auth or rate limit. Auth must run before ownership and idempotency so the key resolver sees the auth context. Audit enricher must run before `AuditMiddleware` so the merged `audit` attribute is in place when the event is emitted.
 
 ## v1.1.0 hardening
 
@@ -74,4 +76,4 @@ Order matters. CORS must run first so preflight can short-circuit before auth or
 
 - **Token issuance / refresh / login.** Auth middlewares verify credentials supplied by another layer (a JWT issuer, an OAuth provider, WP cookies). 0.5.0 does not add a login endpoint or refresh-token rotation.
 - **WooCommerce customer-facing APIs.** The Woo registrar still produces admin/integration CRUD routes. For a customer-facing surface, use raw `Router` routes with the building blocks above and read from the WC data layer directly.
-- **CSRF tokens for cookie-auth public clients.** Cookie auth still uses `X-WP-Nonce`. CORS exposes that header but does not generate it.
+- **CSRF tokens for cookie-auth public clients.** Cookie auth still uses `X-WP-Nonce`. The default CORS policy allows this request header. The host supplies the nonce.

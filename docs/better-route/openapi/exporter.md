@@ -9,23 +9,16 @@ title: OpenAPI Exporter
 ```php
 use BetterRoute\OpenApi\OpenApiExporter;
 
-$contracts = array_merge(
-    $router->contracts(true),
-    $resource->contracts(true)
-);
+use BetterRoute\Router\Router;
 
-$document = (new OpenApiExporter())->export($contracts, [
-    'title' => 'better-route API',
-    'version' => 'v1.1.0',
-    'description' => 'Contract-first API',
+$router = Router::make('myapp', 'v1');
+$router->get('/ping', static fn (): array => ['pong' => true])->publicRoute();
+
+$document = (new OpenApiExporter())->export($router->contracts(true), [
+    'title' => 'My App API',
+    'version' => '1.0',
     'serverUrl' => '/wp-json',
-    'openapiVersion' => '3.1.0',
-    'strictSchemas' => true, // v0.3.0; throws on unknown $ref components
-    'components' => [
-        'schemas' => [
-            'Article' => ['type' => 'object'],
-        ],
-    ],
+    'strictSchemas' => true,
 ]);
 ```
 
@@ -37,6 +30,7 @@ $document = (new OpenApiExporter())->export($contracts, [
 - `serverUrl`
 - `openapiVersion`
 - `includeExcluded`
+- `securitySchemes` and `globalSecurity`
 - `components`
 - `strictSchemas` *(v0.3.0)* — when `true`, missing component references throw `InvalidArgumentException` instead of being substituted with `{ type: 'object', additionalProperties: true }`
 
@@ -71,7 +65,7 @@ python tests/openapi/validate.py /tmp/better-route-openapi.json
 
 The library's CI validates four document variants and native synthetic WP/Woo responses;
 it does not prove arbitrary consumer schemas or handlers. Version 2.0 requires PHP 8.3;
-the 1.1.2 release retains PHP 8.1 compatibility.
+the 1.1.3 security maintenance release retains PHP 8.1 compatibility.
 
 - Path regex placeholders `(?P<id>...)` convert to `{id}`
 - Path params are forced `required=true`

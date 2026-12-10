@@ -50,6 +50,7 @@ Clients must support both formats; the OpenAPI ErrorResponse documents their uni
 - `optimistic_lock_failed` (`412`)
 - `precondition_required` (`428`) *(v1.0.0, was `412` — missing optimistic-lock precondition)*
 - `rate_limited` (`429`) — *(v1.1.0)* the response carries `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` headers
+- `woo_payment_complete_failed` (`500`) when WooCommerce reports failure during `set_paid`. Reconcile payment state before retrying.
 - `internal_error` (`500`)
 - `hpos_required` (`503`) *(v1.0.0, was `409`; WooCommerce HPOS not enabled)*
 - `woo_unavailable` (`503`) *(WooCommerce not available)*

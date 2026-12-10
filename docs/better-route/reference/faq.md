@@ -15,7 +15,7 @@ Yes, since `v0.2.0`. The WooCommerce integration layer provides full CRUD for Or
 Yes. Since v1.0.0 the library is published on [Packagist](https://packagist.org/packages/better-route/better-route):
 
 ```bash
-composer require better-route/better-route:^1.1
+composer require "better-route/better-route:^2.2"
 ```
 
 ## Does middleware auth replace `permission_callback`?

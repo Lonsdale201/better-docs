@@ -28,7 +28,7 @@ $verifier = new Hs256JwtVerifier(
 
 $jwtMiddleware = new JwtAuthMiddleware(
     verifier: $verifier,
-    requiredScopes: ['content:*'],
+    requiredScopes: ['content:read'],
     userMapper: new WpClaimsUserMapper()
 );
 ```

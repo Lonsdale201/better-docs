@@ -23,7 +23,7 @@ an excluded ID returns the same 404 as a missing order.
 | Parameter     | Type           | Default           | Description                         |
 |---------------|----------------|-------------------|-------------------------------------|
 | `fields`      | string         | default set       | Comma-separated field names         |
-| `status`      | string\|array  | —                 | Filter by status (comma-separated)  |
+| `status`      | string         | —                 | Filter by status (comma-separated)  |
 | `customer_id` | int            | —                 | Filter by customer ID               |
 | `search`      | string         | —                 | Full-text order search              |
 | `sort`        | string         | `-date_created`   | Sort field, prefix `-` for DESC     |
@@ -53,8 +53,10 @@ return an empty array, or configure `raw` on the server to preserve the 2.1 shap
 use BetterRoute\Integration\Woo\WooOrderService;
 use BetterRoute\Integration\Woo\WooRouteRegistrar;
 
-$service = new WooOrderService(lineItemMeta: 'raw');
-(new WooRouteRegistrar(orderService: $service))->register('myapp/v1');
+add_action('rest_api_init', static function (): void {
+    $service = new WooOrderService(lineItemMeta: 'raw');
+    (new WooRouteRegistrar(orderService: $service))->register('myapp/v1');
+});
 ```
 
 The mode affects item metadata in responses. Order-level metadata and write payloads
@@ -123,7 +125,7 @@ On update, providing `line_items` replaces all existing items and totals are rec
 
 ## set_paid
 
-Since 1.1.1, `set_paid: true` calls `payment_complete()` after save on create, and on update only when the order still `needs_payment()`. Repeating the flag on a paid order does not repeat the payment-complete event. Supplying an already-paid status together with the flag is not a guarantee of that event. This administrative flag does not capture money at an external gateway.
+Since 1.1.1, `set_paid: true` calls `payment_complete()` after save on create, and on update only when the order still `needs_payment()`. Repeating the flag on a paid order does not repeat the payment-complete event. Supplying an already-paid status together with the flag is not a guarantee of that event. A `false` result from `payment_complete()` returns HTTP 500 with `woo_payment_complete_failed`. Check the order and the gateway before retrying. This administrative flag does not capture money at an external gateway.
 
 ## Address fields
 

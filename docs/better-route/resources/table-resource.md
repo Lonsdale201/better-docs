@@ -4,6 +4,8 @@ title: Table Resource
 
 Table resources map custom DB tables through `WordPressTableRepository`/`WpdbAdapter`.
 
+Run route and resource registration examples inside the host’s `rest_api_init` callback. Register resources before exporting their contracts.
+
 ## Deny-by-default (v0.3.0)
 
 **Table resources reject every action — including `list` and `get` — until a `policy()` is configured.** This is the most important behavioral change in v0.3.0 for table-backed endpoints. Use a `ResourcePolicy` preset or supply an explicit `permissions` array.
@@ -58,7 +60,7 @@ Resource::make('raw-articles')
 - Missing `fields()` (required for table resources)
 - Using invalid SQL identifiers in field names
 - Assuming unknown query params are ignored
-- *(v0.3.0)* skipping `policy()` — every action returns `403` without an explicit policy
+- *(v0.3.0)* skipping `policy()` — WordPress denies access without an explicit policy (401 for anonymous callers, 403 for authenticated callers)
 - *(v0.3.0)* attempting to reference a foreign database via `other_db.table` — rejected at the adapter layer
 
 ## Validation checklist

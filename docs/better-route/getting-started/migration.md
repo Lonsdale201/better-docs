@@ -1,11 +1,13 @@
 ---
-title: Upgrade to 2.1
+title: Upgrade to 2.2
 ---
 
 The Composer package version, your REST namespace (such as `myapp/v1`), and your OpenAPI
 `info.version` are independent. Updating the library does not rename routes.
 
 ## 2.1.0 to 2.2.0
+
+Existing `^2.0` and `^2.1` constraints accept 2.2. Update the lockfile with `composer update better-route/better-route`.
 
 Check consumers of `line_items[].meta_data` before updating the Composer lockfile.
 The default entries now contain a metadata key, a label and a formatted HTML value.
@@ -136,4 +138,4 @@ Apply the [1.1.0 behavior checklist](../release-notes/v1.1.0#behavior-change-che
 
 Check namespace/URL isolation, identical/concurrent replay, payload conflicts, mapped/unmapped user restoration (including exceptions and nested calls), later response filters/embedding, order status totals, address-only tax changes, repeated `set_paid`, and fractional quantity reads/writes under the supported Woo configuration. Use an authorized test installation and keep credentials and run evidence outside public repositories.
 
-See the versioned [library migration guide](https://github.com/Lonsdale201/better-route/blob/v1.1.1/MIGRATING.md) and [1.1.1 release notes](../release-notes/v1.1.1).
+See the versioned [library migration guide](https://github.com/Lonsdale201/better-route/blob/v2.2.0/MIGRATING.md) and [1.1.1 release notes](../release-notes/v1.1.1).

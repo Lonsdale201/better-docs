@@ -18,9 +18,9 @@ $router->middleware([
 ]);
 ```
 
-The policy applies to every route inside the router/group. Preflight `OPTIONS` requests short-circuit with `204` and the negotiated headers — the handler is not called.
+Global and group policies are captured when a route is declared. Preflight `OPTIONS` requests short-circuit with `204` and the negotiated headers — the handler is not called.
 
-Attach the middleware **before** calling `Router::register()` — registration is the moment each matched route is announced to the WordPress bridge *(v1.1.0)*.
+Attach global or group middleware **before declaring the affected routes**. Then call `Router::register()`. Registration is the moment each matched route is announced to the WordPress bridge *(v1.1.0)*.
 
 ## WordPress CORS bridge
 
@@ -111,7 +111,7 @@ The handler body is irrelevant — the bridge (or `CorsMiddleware` in the pipeli
 
 ## Combining with auth
 
-CORS must run before any middleware that can throw on the request (auth, rate limit, idempotency). Otherwise preflight `OPTIONS` requests will be rejected by auth (browsers do not send `Authorization` on preflight), and the browser will never get the headers it needs.
+CORS must run before any middleware that can throw on the request (auth, rate limit, idempotency). This order allows direct middleware dispatch to short-circuit. On WordPress, the registered bridge handles matching preflight before permissions and middleware.
 
 ```php
 $router->middleware([
@@ -129,7 +129,7 @@ $router->group('/account', function (Router $r) use ($jwt): void {
 
 ## Common mistakes
 
-- Adding `CorsMiddleware` after auth — preflight requests are rejected with `401`.
+- Adding global CORS after route declarations leaves those routes without the policy.
 - Using `['*']` with `allowCredentials: true` — **since 1.0.0 this throws at construction**. Reflecting an arbitrary origin back with credentials defeats the same-origin policy; list explicit origins when credentials are enabled.
 - Attaching `CorsMiddleware` after `Router::register()` has already run — the bridge never learns about the routes, so preflight falls through to WordPress defaults.
 - Stripping default exposed headers — clients lose access to `ETag`, `Idempotency-Replayed`, and rate-limit telemetry.

@@ -323,21 +323,27 @@ add_action('rest_api_init', function (): void {
         $router,
         '/products',
         ProductDto::class,
-        fn (ProductDto $dto) => $dto->saveAsPost(),
+        fn (ProductDto $dto) => \BetterData\Sink\PostSink::insert($dto),
         [
             'operationId' => 'productsCreate',
             'tags' => ['Products'],
             'envelope' => true,
-            'permissionCallback' => fn () => current_user_can('edit_posts'),
+            'permissionCallback' => fn () => current_user_can('edit_products'),
         ],
     );
 
     BetterRouteBridge::patch(
         $router,
-        '/products/{id}',
+        '/products/(?P<id>\d+)',
         ProductDto::class,
-        fn (ProductDto $dto) => $dto->saveAsPost(only: ['price'], skipNullDeletes: true),
-        ['source' => 'json', 'routeFields' => ['id']],
+        fn (ProductDto $dto) => \BetterData\Sink\PostSink::update($dto, only: ['price'], skipNullDeletes: true),
+        [
+            'source' => 'json',
+            'permissionCallback' => static fn ($request): bool =>
+                get_post_type((int) $request->get_url_params()['id']) === 'product'
+                && current_user_can('edit_post', (int) $request->get_url_params()['id']),
+            'routeFields' => ['id'],
+        ],
     );
 
     $router->register();

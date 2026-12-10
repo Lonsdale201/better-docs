@@ -12,8 +12,8 @@ use BetterRoute\Middleware\Write\OptimisticLockMiddleware;
 
 $versionResolver = new CallbackOptimisticLockVersionResolver(
     static function ($context): string|int|null {
-        // Resolve current version from DB/entity
-        return 'v12';
+        // Application reader for the same row the write handler will update.
+        return read_article_version((int) $context->request->get_url_params()['id']);
     }
 );
 
@@ -33,7 +33,7 @@ $optimisticLock = new OptimisticLockMiddleware(
 - mismatch -> `412 optimistic_lock_failed`
 - match -> passes and stores `optimisticLock` attribute in context (includes `atomic: true` since v1.1.0)
 
-Also accepts wildcard expected version: `If-Match: *`.
+`If-Match: *` accepts any available current version. With `required: false` a missing precondition skips the lock.
 
 **Since 1.0.0:** a *missing* precondition returns `428 Precondition Required` (RFC 6585) via `PreconditionRequiredException`; `412 Precondition Failed` is now reserved for a precondition that was supplied but did not match.
 
@@ -72,4 +72,4 @@ The critical section serializes **better-route writes** that go through this mid
 - quoted ETag forms normalize correctly
 - mismatch includes expected/current in error details
 - successful request has `optimisticLock` context attributes
-- two concurrent writes with the same expected version: exactly one succeeds, the other gets `412 optimistic_lock_failed` *(v1.1.0)*
+- two cooperating writes with the same lock key and exact version: once the first handler commits a new version, the second gets `412 optimistic_lock_failed` *(v1.1.0)*

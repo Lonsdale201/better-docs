@@ -16,12 +16,13 @@ composer check-platform-reqs --no-dev
 
 The Composer package version, application REST namespace and OpenAPI info.version are
 independent. Do not rename an application's routes when updating the library.
+In 2.2.0 the legacy `BetterRoute\Support\Version::VERSION` constant reports `1.1.1`. Use the Composer result above.
 PHP 8.1/8.2 consumers can use the 1.1.3 security patch without the 2.0 runtime change.
 
 ## Skill discovery and freshness
 
 Use the portable, public [Better Route skill collection](https://github.com/Lonsdale201/wp-agent-skills/tree/main/better-route).
-It contains 26 task-specific Markdown skills, including Analytics and the PHP 8.3 upgrade.
+The collection includes skills for merchant orders, cart extensions, Analytics and PHP 8.3 upgrades.
 Check each skill's tested-version metadata and the installed package version; the format
 works with compatible agent clients without requiring a particular hosted tool service.
 
@@ -50,6 +51,7 @@ works with compatible agent clients without requiring a particular hosted tool s
 - Customer list and coupon list/detail defaults omit metadata; customer detail/write
   responses can include filtered public metadata. Protect authorization/session keys and coupon
   internal metadata; never replace service-specific guards with a generic metadata helper.
+- For merchant orders, expect display metadata by default. Choose `raw` for a 2.1 client or `none` for an empty metadata array. Request checkout drafts explicitly. [Order contract](woocommerce/orders).
 - Coupon state is read-only management information, not checkout eligibility.
 - Analytics is manually registered. Preserve native WP identity, upstream report permissions
   and historical import readiness. Unlike Woo CRUD, it rejects `_locale`, `_fields` and context.
@@ -69,6 +71,6 @@ python tests/openapi/validate.py /tmp/better-route-openapi.json
 ```
 
 Run native WP/Woo checks against disposable synthetic data and the host's actual auth/cache
-stack. The 2.1 CI covers PHP 8.3–8.5, plus WP 6.9.4/Woo 10.9.4 and WP 7.2/Woo 11.3.1 runtime checks on PHP
+stack. The 2.2 CI covers PHP 8.3–8.5, plus WP 6.9.4/Woo 10.9.4 and WP 7.2/Woo 11.3.1 runtime checks on PHP
 8.3/8.5 with HPOS/CPT and native ownership checks. That is not evidence for every version, external IdP, background
 import or third-party extension combination. Report uncovered deployment paths explicitly.

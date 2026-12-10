@@ -43,7 +43,7 @@ Optional fields:
 
 `internal_error` is rewritten to `server_error` for `5xx` responses to match the RFC.
 
-Only an `ApiException` message becomes `error_description` verbatim. *(v1.1.0)* Every other throwable is normalized — `"Invalid request."` for `400`, `"Unexpected error."` otherwise — so handler internals never leak. `ApiException` response `headers` are emitted with the OAuth-shaped response too, and `WP_Error` details are allowlisted to the core REST `params` map.
+Messages from `ApiException` and returned `WP_Error` objects can become `error_description` verbatim. Use client-safe messages for both. *(v1.1.0)* Every other throwable is normalized — `"Invalid request."` for `400`, `"Unexpected error."` otherwise — so handler internals never leak. `ApiException` response `headers` are emitted with the OAuth-shaped response too, and `WP_Error` details are allowlisted to the core REST `params` map.
 
 ## Worked example: authorization code consumption
 
@@ -85,7 +85,7 @@ A second consume of the same code returns OAuth-shaped error:
 }
 ```
 
-If you want OAuth-mapped codes (`invalid_grant`, `invalid_request`, ...), throw `ApiException` with the desired code from your handler — the normalizer passes the code through unchanged unless it is one of the 5xx remappings above.
+For handler validation, throw `ApiException` with the desired OAuth code. To translate a replay to `invalid_grant`, wrap the single-use middleware with an earlier middleware that maps its exception. A replay stops before the handler.
 
 ## When to use
 
@@ -99,7 +99,7 @@ When in doubt, keep the default better-route envelope. It carries `requestId` an
 
 - a route **without** `meta(['error_format' => 'oauth_rfc6749'])` returns the default `{ error: { code, message, requestId, details } }` envelope;
 - a route **with** the metadata returns `{ error, error_description }` (no `requestId` unless explicitly enabled);
-- a 5xx error on an OAuth-format route returns `error: "server_error"`;
+- a 5xx `internal_error` maps to `server_error`. Other explicit API error codes are preserved;
 - a `WP_Error` on an OAuth-format route uses the WP error code as `error`.
 
 ## Common mistakes

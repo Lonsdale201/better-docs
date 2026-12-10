@@ -40,7 +40,7 @@ Every key is optional.
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
-| `source` | string | `'auto'` | `'auto' \| 'merged' \| 'json' \| 'body' \| 'query' \| 'url'` — which request bucket to hydrate from. `auto` picks JSON/body/query in order. |
+| `source` | string | method-dependent | `'auto' \| 'merged' \| 'json' \| 'body' \| 'query' \| 'url'` — GET defaults to `query`, DELETE to `url` and other registered methods to `auto`. Direct `hydrate()` defaults to `merged`. `auto` picks nonempty JSON, then body, then merged parameters. |
 | `routeFields` | list&lt;string&gt; | `[]` | DTO field names that are URL-owned (path params). Enforced via no-collision check; URL params merged authoritatively. |
 | `validate` | bool | `true` | Run `validate()->throwIfInvalid()` after hydration |
 | `envelope` | bool | `false` | Wrap handler result in `['data' => …]` |
@@ -52,8 +52,9 @@ Every key is optional.
 | `tags` | list&lt;string&gt; | `[SchemaName]` | OpenAPI tags |
 | `scopes` | list&lt;string&gt; | `[]` | OAuth scopes for `meta.scopes` |
 | `requestSchema` | string | auto | OpenAPI request schema `$ref` (e.g. `'#/components/schemas/Product'`) |
-| `responseSchema` | string | auto | OpenAPI response schema `$ref` |
+| `responseSchema` | string or null | auto | OpenAPI response schema `$ref` |
 | `requestSchemaName` | string | derived | Override schema name when auto-generating refs |
+| `responseDto` | class-string | input DTO | DTO used to derive the response schema reference |
 | `responseSchemaName` | string | derived | Same for response |
 | `security` | array | none | OpenAPI security requirements |
 | `openapi` | array | none | Arbitrary extra OpenAPI metadata merged into `meta` |
@@ -161,14 +162,14 @@ BetterRouteBridge::post(
     '/products',
     CreateProductDto::class,
     function (CreateProductDto $dto): ProductDto {
-        $id = $dto->saveAsPost();
+        $id = \BetterData\Sink\PostSink::insert($dto);
         return ProductDto::fromPost($id);
     },
     [
         'operationId' => 'productsCreate',
         'tags' => ['Products'],
         'envelope' => true,
-        'permissionCallback' => fn () => current_user_can('edit_posts'),
+        'permissionCallback' => fn () => current_user_can('edit_products'),
     ],
 );
 ```
@@ -178,14 +179,17 @@ BetterRouteBridge::post(
 ```php
 BetterRouteBridge::patch(
     $router,
-    '/products/{id}',
+    '/products/(?P<id>\d+)',
     ProductDto::class,
     function (ProductDto $dto): ProductDto {
-        $dto->saveAsPost(only: ['price', 'stock'], skipNullDeletes: true);
+        \BetterData\Sink\PostSink::update($dto, only: ['price', 'stock'], skipNullDeletes: true);
         return $dto;
     },
     [
         'source' => 'json',
+        'permissionCallback' => static fn ($request): bool =>
+            get_post_type((int) $request->get_url_params()['id']) === 'product'
+            && current_user_can('edit_post', (int) $request->get_url_params()['id']),
         'routeFields' => ['id'],
         'operationId' => 'productsUpdate',
         'tags' => ['Products'],
@@ -200,13 +204,14 @@ If a client `PATCH`es `/products/42` with `{"id": 999, "price": 24.99}`, the bri
 ```php
 BetterRouteBridge::post(
     $router,
-    '/orders',
-    OrderDto::class,
-    fn (OrderDto $o) => $o->saveAsPost(),
+    '/articles',
+    ArticleDto::class,
+    fn (ArticleDto $dto) => \BetterData\Sink\PostSink::insert($dto),
     [
+        'permissionCallback' => static fn (): bool => current_user_can('edit_posts'),
         'args' => false,                                  // skip RouteBuilder::args()
-        'requestSchemaName' => 'OrderInput',              // → '#/components/schemas/OrderInput'
-        'responseSchema' => '#/components/schemas/Order',
+        'requestSchemaName' => 'ArticleInput',              // → '#/components/schemas/ArticleInput'
+        'responseSchema' => null, // the insert returns an integer ID
     ],
 );
 ```
@@ -216,15 +221,15 @@ BetterRouteBridge::post(
 ```php
 BetterRouteBridge::post(
     $router,
-    '/orders',
-    OrderDto::class,
-    fn (OrderDto $o) => $o->saveAsPost(),
+    '/articles',
+    ArticleDto::class,
+    fn (ArticleDto $dto) => \BetterData\Sink\PostSink::insert($dto),
     [
         'middlewares' => [
             new RateLimitMiddleware(...),
             new AuditMiddleware(...),
         ],
-        'permissionCallback' => fn () => current_user_can('edit_shop_orders'),
+        'permissionCallback' => fn () => current_user_can('edit_posts'),
     ],
 );
 ```
@@ -233,8 +238,8 @@ Middleware runs before the bridge's hydration. RateLimit failures, auth rejectio
 
 ## Common mistakes
 
-- Using `routeFields: ['id']` but writing the route as `/products/{ id }` (with whitespace) — better-route's URL pattern parser is strict; match the field name exactly.
+- Using `routeFields: ['id']` but writing the route as `/products/{id}`. Use the WordPress named capture `/products/(?P<id>\d+)` for route registration. Braces belong in exported OpenAPI paths.
 - Setting `validate: false` and forgetting to call `$dto->validate()` inside the handler when the user expects validation errors — the bridge respects the option literally.
 - Returning a `WP_REST_Response` from the handler expecting the bridge to apply Presenter — `WP_REST_Response` passes through unchanged, by design. Return a `DataObject` (or array) for auto-presentation.
-- Expecting `envelope: true` to apply to `WP_Error` returns — it only wraps successful results. Errors flow through better-route's error envelope.
+- Expecting `envelope: true` to apply to `WP_Error` returns — the bridge wraps returned values, including objects. Leave the envelope disabled when passing through a `WP_Error` or `WP_REST_Response`. Exceptions raised during hydration or validation follow the error path.
 - Combining `routeFields` with `source: 'merged'` and a body that doesn't include the URL field — fine. The bridge merges URL params authoritatively after `merged` resolution.

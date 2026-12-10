@@ -56,7 +56,7 @@ $router->middleware([
 | `clientIp` | `ClientIpResolver` | Only when `includeClientIp: true`. Pass a custom resolver to honor your trusted proxies. |
 | any keys in `staticFields` | constructor arg | Passed through verbatim. Keep these domain-safe (no PII). |
 
-Existing values on `audit` are preserved — handlers or earlier middleware can call `$ctx->withAttribute('audit', [...])` and the enricher merges into them rather than replacing.
+Existing values on `audit` are preserved — earlier middleware can call `$next($ctx->withAttribute('audit', $fields))` to pass a new context to the enricher.
 
 ### Order matters
 
@@ -66,14 +66,14 @@ Place `AuditEnricherMiddleware` **after** any auth middleware that populates `au
 ... -> AuthMiddleware -> AuditEnricherMiddleware -> AuditMiddleware -> handler
 ```
 
-If you only need `AuditMiddleware` to read `audit` attributes you set in the handler (e.g. `domainEvent => 'order.cancelled'`), the enricher is optional.
+You can omit the enricher if upstream middleware already sets the audit fields. A context created in the handler is invisible to the upstream logger.
 
 ### Constructor
 
 ```php
 new AuditEnricherMiddleware(
     array $staticFields = [],
-    ?ClientIpResolver $clientIpResolver = null,
+    ClientIpResolver|ClientIpResolverInterface|null $clientIpResolver = null,
     bool $includeClientIp = false
 );
 ```

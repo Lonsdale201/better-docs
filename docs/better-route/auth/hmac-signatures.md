@@ -28,10 +28,10 @@ $signature = new HmacSignatureMiddleware(
 
 $router->post('/webhooks/intake', $handler)
     ->middleware([$signature])
-    ->publicRoute();
+    ->protectedByMiddleware('hmacSignature');
 ```
 
-`->publicRoute()` declares the route as intentionally public (no `permission()` callback) so WordPress lets it through. The signature middleware is the actual gate.
+The middleware verifies the signature. For OpenAPI, define `hmacSignature` as an `apiKey` security scheme in the `X-Signature` header and document the timestamp, key ID and signing procedure.
 
 ## Constructor
 
@@ -63,8 +63,8 @@ timestamp + "\n" + method + "\n" + path + "\n" + sha256(body)
 
 - `timestamp` — the integer Unix epoch from the timestamp header.
 - `method` — uppercased HTTP method.
-- `path` — URL path of the request (no scheme/host, no query string).
-- `sha256(body)` — hex digest of the raw request body. Use an empty body for `GET`/`DELETE`.
+- `path` — the WordPress REST route from `get_route()`, e.g. `/partner/v1/intake`. Exclude the installation path, `/wp-json` and query string.
+- `sha256(body)` — hex digest of the raw request body. Hash the bytes actually sent, including an empty string when there is no body.
 
 The client signs the same canonical string with the shared secret and sends the result in `X-Signature`.
 
@@ -84,9 +84,9 @@ The middleware accepts any of the following representations and compares them in
 - uppercase hex
 - base64
 - base64url (no padding)
-- the same four values prefixed with `sha256=` (e.g. `sha256=ab12...`)
+- the same four values prefixed with the configured algorithm and `=` (e.g. `sha256=ab12...`)
 
-This matches the formats produced by Stripe-style and GitHub-style webhook signers without forcing one shape.
+The sender must sign the canonical string above. A native Stripe or GitHub webhook requires a verifier for that provider’s signing protocol.
 
 ## Behavior
 
@@ -148,7 +148,7 @@ The middleware fails closed for unknown key ids, so removing a `kid` immediately
 
 - Place `HmacSignatureMiddleware` **before** rate limiting so unauthenticated traffic does not consume the limit budget. *(v1.1.0)* With this order the rate limiter automatically scopes per HMAC key id via the shared auth identity.
 - Combine with `IpAllowlistMiddleware` to restrict to known proxy networks (e.g. the partner's outbound CIDRs).
-- HMAC routes are usually `->publicRoute()` from WordPress's perspective. The middleware is the actual auth.
+- Attach the verifier before declaring middleware-based access.
 
 ## Validation checklist
 

@@ -18,8 +18,9 @@ add_action('rest_api_init', function (): void {
         $router,
         '/products',
         CreateProductDto::class,
-        fn (CreateProductDto $dto) => ProductDto::fromPost($dto->saveAsPost()),
+        fn (CreateProductDto $dto) => ProductDto::fromPost(\BetterData\Sink\PostSink::insert($dto)),
         [
+            'permissionCallback' => static fn (): bool => current_user_can('edit_products'),
             'operationId' => 'productsCreate',
             'tags' => ['Products'],
             'requestSchema' => '#/components/schemas/CreateProduct',
@@ -29,10 +30,13 @@ add_action('rest_api_init', function (): void {
 
     BetterRouteBridge::get(
         $router,
-        '/products/{id}',
+        '/products/(?P<id>\d+)',
         ProductDto::class,
-        fn (ProductDto $dto) => $dto,
+        fn (ProductDto $dto) => ProductDto::fromPost($dto->id),
         [
+            'permissionCallback' => static fn ($request): bool =>
+                get_post_type((int) $request->get_url_params()['id']) === 'product'
+                && current_user_can('edit_post', (int) $request->get_url_params()['id']),
             'operationId' => 'productsGet',
             'tags' => ['Products'],
             'routeFields' => ['id'],
@@ -53,13 +57,13 @@ add_action('rest_api_init', function (): void {
                 'Product'        => ProductDto::class,
                 'CreateProduct'  => CreateProductDto::class,
             ]),
-            'permissionCallback' => fn () => true,  // override v0.3.0 admin-only default
+            'strictSchemas' => true,
         ],
     );
 });
 ```
 
-Endpoint: `GET /wp-json/shop/v1/openapi.json` returns the merged document.
+Endpoint: `GET /wp-json/shop/v1/openapi.json` returns the merged document to a user with `manage_options`.
 
 ## Component generation
 
@@ -89,20 +93,21 @@ Mix both styles in one call — the array is iterated; numeric keys use auto-der
 
 ## Schema refs in route options
 
-The bridge auto-generates `requestSchema` and `responseSchema` refs based on the handler signature when not specified:
+The bridge auto-generates a request schema for write methods and a response schema based on the input DTO by default:
 
 ```php
 BetterRouteBridge::post(
     $router,
     '/products',
     CreateProductDto::class,
-    fn (CreateProductDto $dto) => ProductDto::fromPost($dto->saveAsPost()),
+    fn (CreateProductDto $dto) => ProductDto::fromPost(\BetterData\Sink\PostSink::insert($dto)),
+    ['responseDto' => ProductDto::class, 'permissionCallback' => static fn (): bool => current_user_can('edit_products')],
 );
 // requestSchema  → '#/components/schemas/CreateProduct'
-// responseSchema → '#/components/schemas/Product' (inferred from handler return type)
+// responseSchema → '#/components/schemas/Product' (selected by responseDto)
 ```
 
-When the handler return type isn't reflectable (closure with `mixed` return), the bridge omits `responseSchema`. Specify it manually with `responseSchema` or `responseSchemaName`:
+Use `responseDto` when the returned DTO differs from the input. To supply an explicit reference, set `responseSchema`:
 
 ```php
 ['responseSchema' => '#/components/schemas/Product']
@@ -139,7 +144,7 @@ OpenApiRouteRegistrar::register(
 );
 ```
 
-`array_merge_recursive` preserves entries from both sides; if a key collides (e.g., both libs define a `Product` schema), the better-data one wins because it's later in the merge order. Use unique component names to avoid this.
+`array_merge_recursive` preserves entries from both sides; if a key collides (e.g., both libs define a `Product` schema), PHP recursively combines the conflicting values and can produce an invalid schema. Use unique component names to avoid this.
 
 ## strictSchemas
 
@@ -167,9 +172,7 @@ Since better-route v0.3.0, `OpenApiRouteRegistrar::register()` defaults to `curr
 ```php
 options: [
     // ...
-    'permissionCallback' => fn () => true,  // public
-    // OR
-    'permissionCallback' => fn () => current_user_can('read'),  // any logged-in user
+    'permissionCallback' => static fn (): bool => current_user_can('read'),  // authenticated readers
 ]
 ```
 
@@ -180,4 +183,4 @@ See [better-route OpenAPI endpoint](../better-route/openapi/openapi-endpoint) fo
 - Forgetting to add a DTO to `openApiComponents()` — the route references `#/components/schemas/Foo` but the schema isn't defined; clients get a permissive `additionalProperties: true` placeholder. Use `strictSchemas: true` in CI to catch this.
 - Using auto-derived names that collide (two DTOs both deriving `'Product'`) — name them explicitly via the map form.
 - Mixing `array_merge_recursive` with WC components — works, but be aware that schema-key collisions silently merge values; pick unique names per layer.
-- Expecting the bridge's `responseSchema` auto-detection to work for closures that don't declare a return type — declare `: ProductDto` or pass `responseSchema` explicitly.
+- Set `responseDto` or `responseSchema` whenever the output differs from the input DTO.

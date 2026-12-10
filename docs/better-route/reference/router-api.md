@@ -35,6 +35,10 @@ Nests routes and middlewares under prefix.
 
 Returns `RouteBuilder` for chain methods.
 
+## Per-handler response processing
+
+On WordPress 7.2+, `RouteBuilder::dataProcessing(bool|array $settings)` controls `fields`, `links` and `embed` for a single method. For example, append `->dataProcessing(['links' => false])` before registration to omit links and embedding. A partial array inherits remaining core defaults. Earlier WordPress releases retain native processing.
+
 ## `routes()`
 
 Returns internal `RouteDefinition` list.
@@ -71,8 +75,9 @@ $router->get('/items/(?P<id>\d+)', $handler)
     ->permission(static fn (): bool => current_user_can('read'));
 
 $router->post('/secure/articles', $handler)
+    ->middleware([new \BetterRoute\Middleware\Jwt\JwtAuthMiddleware($verifier, ['content:write'])])
     ->protectedByMiddleware('bearerAuth');
 
-$router->post('/webhooks/intake', $handler)
+$router->get('/status', $statusHandler)
     ->publicRoute();
 ```

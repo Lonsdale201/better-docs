@@ -20,8 +20,9 @@ use BetterRoute\Middleware\Auth\OwnershipGuardMiddleware;
 
 $router->get('/account/orders/(?P<id>\d+)', $handler)
     ->middleware([
+        $jwt, // configured authentication with a trusted user mapping
         new OwnershipGuardMiddleware(
-            ownerResolver: static fn ($context): ?int => resolve_order_owner_id($context->request),
+            ownerResolver: static fn ($context): ?int => resolve_order_owner_id((int) $context->request->get_url_params()['id']),
             bypassCapability: 'manage_woocommerce',
             deniedStatus: 404
         ),
@@ -71,15 +72,18 @@ When `bypassCapability` matches, only `['bypassed' => true]` is set — the reso
 
 ```php
 use BetterRoute\Resource\OwnedResourcePolicy;
+use BetterRoute\Resource\Resource;
 
 Resource::make('records')
     ->restNamespace('better-route/v1')
     ->sourceTable('app_records', 'id')
+    ->fields(['id', 'title'])
+    ->allow(['get', 'update', 'delete'])
     ->policy(OwnedResourcePolicy::currentUserOwns(
         ownerResolver: static fn (int $id): ?int => resolve_record_owner_id($id),
         ownedActions: ['get', 'update', 'delete'],
         bypassCapability: 'manage_options',
-        allowListForAuthenticatedUsers: true
+        allowListForAuthenticatedUsers: false
     ))
     ->register();
 ```
@@ -106,7 +110,7 @@ Returns a permissions array compatible with `Resource::policy()`. Internally:
 
 ### Listing only the user's own rows
 
-The policy authorizes the action; it does not narrow the result set. Add a filter that injects `user_id = current_user_id()` into the query — for table resources you can do this through `Resource::filterSchema()` and a default param, or by filtering in your data adapter.
+The policy authorizes the action; it does not narrow the result set. Enable listing only with a server-side owner predicate in the data adapter or a dedicated list handler. Apply it to both the rows and the total, independently of client filters.
 
 ## Differences from 0.4.0 `ResourcePolicy`
 
@@ -116,7 +120,7 @@ The policy authorizes the action; it does not narrow the result set. Add a filte
 
 ## Common mistakes
 
-- Returning `0` from the resolver instead of `null` when the resource does not exist — `0` compares equal to `(int) get_current_user_id()` for unauthenticated users, accidentally allowing access. Always return `null` for missing rows.
+- Returning `0` from the resolver instead of `null` when the resource does not exist — use `null` for a missing row or unknown owner. The policy requires a positive current user ID.
 - Using `deniedStatus: 403` on routes that probe existence — clients can enumerate IDs by watching for `404` vs `403`.
 - Forgetting to scope `list` results — the policy lets authenticated users call `list`; without a filter they see everyone's rows.
 - Combining ownership with `manage_options` only — for WC customer-owned data, prefer `manage_woocommerce` so shop managers keep working.

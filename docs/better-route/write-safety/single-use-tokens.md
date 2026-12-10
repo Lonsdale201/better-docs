@@ -198,7 +198,7 @@ $router->post('/oauth/token', static function (\BetterRoute\Http\RequestContext 
     ->publicRoute();
 ```
 
-A second `POST /oauth/token` with the same code returns `409 single_use_token_reused` (or, in OAuth error format, `error: "invalid_request"` with the underlying status).
+A second `POST /oauth/token` with the same code returns `409 single_use_token_reused` (or, in OAuth error format, `error: "single_use_token_reused"` with HTTP 409).
 
 ## Validation checklist
 

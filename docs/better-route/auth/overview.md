@@ -29,7 +29,7 @@ On success, middleware writes auth context attributes:
 
 ## Important policy note
 
-Even with auth middleware, route registration still requires explicit `permission_callback` (by design in dispatcher integration). For middleware-authenticated routes, declare the intent with `->protectedByMiddleware(...)` (since 0.4.0). For routes guarded by HMAC or single-use tokens (no WordPress user behind them), use `->publicRoute()` and let the middleware be the gate.
+Even with auth middleware, route registration still requires explicit `permission_callback` (by design in dispatcher integration). For middleware-authenticated routes, declare the intent with `->protectedByMiddleware(...)` (since 0.4.0). For [signed webhooks](hmac-signatures), attach the signature verifier and declare the corresponding OpenAPI security scheme with `protectedByMiddleware()`.
 
 *(v1.1.0)* This now applies to **every** HTTP method: raw `Router` routes — `GET` and `OPTIONS` included — deny by default until you declare intent with `->permission()`, `->protectedByMiddleware()`, or `->publicRoute()`. See [Router](../core/router).
 

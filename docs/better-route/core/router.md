@@ -45,6 +45,10 @@ add_action('rest_api_init', function (): void {
 - `contracts(bool $openApiOnly = false): array`
 - `register(?DispatcherInterface $dispatcher = null): void`
 
+## Per-handler response processing
+
+On WordPress 7.2+, `RouteBuilder::dataProcessing(bool|array $settings)` controls `fields`, `links` and `embed` for a single method. For example, append `->dataProcessing(['links' => false])` before registration to omit links and embedding. A partial array inherits remaining core defaults. Earlier WordPress releases retain native processing.
+
 ## Handler signatures
 
 `ArgumentResolver` supports:
@@ -71,9 +75,10 @@ $r->post('/articles', $handler)
     ->permission(static fn () => current_user_can('edit_posts'));
 
 $r->post('/secure/articles', $handler)
+    ->middleware([new \BetterRoute\Middleware\Jwt\JwtAuthMiddleware($verifier, ['content:write'])])
     ->protectedByMiddleware('bearerAuth');
 
-$r->post('/webhooks/intake', $handler)
+$r->get('/status', $statusHandler)
     ->publicRoute();
 ```
 

@@ -19,7 +19,7 @@ The Products resource provides full CRUD for WooCommerce products.
 | Parameter      | Type           | Default           | Description                         |
 |----------------|----------------|-------------------|-------------------------------------|
 | `fields`       | string         | default set       | Comma-separated field names         |
-| `status`       | string\|array  | —                 | Filter by status (comma-separated)  |
+| `status`       | string         | —                 | Filter by status (comma-separated)  |
 | `type`         | string         | —                 | Filter by product type              |
 | `sku`          | string         | —                 | Exact SKU match                     |
 | `search`       | string         | —                 | Text search                         |
@@ -65,7 +65,7 @@ Allowed sort fields: `date_created`, `date_modified`, `id`, `title`
 ## Notes
 
 - `type` is create-only. It cannot be changed after creation. Defaults to `simple` when omitted.
-- Boolean fields (`manage_stock`, `virtual`, `downloadable`) accept booleans, integers (0/1), or strings (`"true"`, `"false"`, `"yes"`, `"no"`).
+- Boolean fields (`manage_stock`, `virtual`, `downloadable`) accept booleans, integers (0/1), or strings (`"true"`, `"false"`, `"yes"`, `"no"`, `"1"`, `"0"`).
 - Since 1.1.1, `stock_quantity` accepts a finite number (including negative/fractional values) or `null`, provided Woo's stock normalizer preserves the value.
 
 **Since 1.1.0:**

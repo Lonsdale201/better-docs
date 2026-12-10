@@ -4,6 +4,8 @@ title: Resources Overview
 
 `BetterRoute\Resource\Resource` provides a DSL to register CRUD-style endpoints for CPTs or custom tables.
 
+Run route and resource registration examples inside the host’s `rest_api_init` callback. Register resources before exporting their contracts.
+
 ## When to use
 
 - You want list/get/create/update/delete with strict contract controls
@@ -18,7 +20,7 @@ use BetterRoute\Resource\Resource;
 Resource::make('articles')
     ->restNamespace('better-route/v1')
     ->sourceCpt('post')
-    ->allow(['list', 'get', 'create', 'update', 'delete'])
+    ->allow(['list', 'get'])
     ->fields(['id', 'title', 'slug', 'status'])
     ->filters(['status'])
     ->filterSchema(['status' => ['type' => 'enum', 'values' => ['publish', 'draft']]])
@@ -53,10 +55,10 @@ Resource::make('books')
     ->sourceCpt('book')
     ->writeSchema([
         'title' => ['type' => 'string', 'required' => true, 'maxLength' => 200, 'sanitize' => 'text'],
-        'price' => ['type' => 'float', 'min' => 0],
+        'status' => ['type' => 'enum', 'values' => ['draft', 'publish']],
     ])
     ->fieldPolicy([
-        'featured' => static fn () => current_user_can('manage_options'),
+        'status' => ['write' => 'publish_posts'],
     ]);
 ```
 

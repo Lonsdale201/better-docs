@@ -15,6 +15,8 @@ sidebar_position: 1
 
 The bridge is opt-in. `better-data` doesn't take `better-route` as a hard Composer dependency — the bridge operates on duck-typed `$router` objects and only fires when both libraries are installed.
 
+Run these registration examples during `rest_api_init`. The sample DTOs and their product field mappings belong to the host application.
+
 ## Without the bridge — manual integration
 
 You can use both libraries side-by-side without the bridge, at the cost of more boilerplate:
@@ -28,15 +30,15 @@ $router = BetterRoute::router('shop', 'v1');
 $router->post('/products', function (\WP_REST_Request $req) {
     try {
         $dto = ProductDto::fromArrayValidated($req->get_json_params());
-        $id = $dto->saveAsPost();
-        return Response::ok($dto->with(['id' => $id])->toArray(), 201);
+        $id = \BetterData\Sink\PostSink::insert($dto);
+        return new Response($dto->with(['id' => $id])->toArray(), 201);
     } catch (\BetterData\Exception\ValidationException $e) {
         return new \WP_Error('validation_failed', 'Invalid input.', [
             'status' => 400,
             'errors' => $e->errors(),
         ]);
     }
-});
+})->permission(static fn (): bool => current_user_can('edit_products'));
 
 $router->register();
 ```
@@ -64,8 +66,12 @@ BetterRouteBridge::post(
     $router,
     '/products',
     ProductDto::class,
-    fn (ProductDto $dto) => $dto->saveAsPost(),
-    ['operationId' => 'productsCreate', 'tags' => ['Products']],
+    fn (ProductDto $dto) => \BetterData\Sink\PostSink::insert($dto),
+    [
+        'operationId' => 'productsCreate',
+        'tags' => ['Products'],
+        'permissionCallback' => static fn (): bool => current_user_can('edit_products'),
+    ],
 );
 
 $router->register();
@@ -88,18 +94,18 @@ The bridge auto-wires:
 ### Without
 
 ```php
-$router->put('/products/(?P<id>\d+)', function ($req) {
+$router->patch('/products/(?P<id>\d+)', function ($req) {
     try {
         $url = $req->get_url_params();
-        $body = $req->get_json_params();
+        $body = $req->get_json_params() ?? [];
 
-        if (array_key_exists('id', $body) && $body['id'] !== $url['id']) {
+        if (array_key_exists('id', $body)) {
             return new \WP_Error('id_collision', 'id may only come from the URL', ['status' => 400]);
         }
 
         $payload = array_merge($body, ['id' => $url['id']]);
         $dto = ProductDto::fromArrayValidated($payload);
-        $dto->saveAsPost(only: ['price', 'stock'], skipNullDeletes: true);
+        \BetterData\Sink\PostSink::update($dto, only: ['price', 'stock'], skipNullDeletes: true);
 
         return Presenter::for($dto)
             ->context(PresentationContext::rest())
@@ -118,7 +124,9 @@ $router->put('/products/(?P<id>\d+)', function ($req) {
     'requestSchema' => '#/components/schemas/Product',
     'responseSchema' => '#/components/schemas/Product',
 ])
-->permission(fn () => current_user_can('edit_posts'));
+->permission(static fn ($request): bool =>
+    get_post_type((int) $request->get_url_params()['id']) === 'product'
+    && current_user_can('edit_post', (int) $request->get_url_params()['id']));
 ```
 
 ### With
@@ -126,20 +134,22 @@ $router->put('/products/(?P<id>\d+)', function ($req) {
 ```php
 BetterRouteBridge::patch(
     $router,
-    '/products/{id}',
+    '/products/(?P<id>\d+)',
     ProductDto::class,
-    fn (ProductDto $dto) => $dto->saveAsPost(only: ['price', 'stock'], skipNullDeletes: true),
+    fn (ProductDto $dto) => \BetterData\Sink\PostSink::update($dto, only: ['price', 'stock'], skipNullDeletes: true),
     [
         'source' => 'json',
         'routeFields' => ['id'],
         'operationId' => 'productsUpdate',
         'tags' => ['Products'],
-        'permissionCallback' => fn () => current_user_can('edit_posts'),
+        'permissionCallback' => static fn ($request): bool =>
+            get_post_type((int) $request->get_url_params()['id']) === 'product'
+            && current_user_can('edit_post', (int) $request->get_url_params()['id']),
     ],
 );
 ```
 
-Same behavior, including the URL/body collision check, error translation, presentation, and OpenAPI metadata.
+The bridge also checks query and form fields for collisions with the URL ID. Return a DTO from the handler when the client needs its presented fields.
 
 ## What the bridge does NOT do
 
